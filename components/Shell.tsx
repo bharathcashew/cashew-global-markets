@@ -35,7 +35,7 @@ export default function Shell({ title, sub, chip, children }: { title: string; s
   return (
     <div className="shell" style={hue(path)}>
       <aside className="rail">
-        <div className="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="15" width="5" height="9" rx="1.5" fill="#0D9488" /><rect x="11" y="9" width="5" height="15" rx="1.5" fill="#7C3AED" /><rect x="18" y="4" width="5" height="20" rx="1.5" fill="#DB2777" /></svg><span>Cashew Global Markets</span></div>
+        <Link href="/markets" className="brand" aria-label="Cashew Global Markets home" style={{ color: 'inherit', textDecoration: 'none' }}><img src="/cashew-icon.svg" width={30} height={30} alt="" style={{ flex: 'none' }} /><span>Cashew Global Markets</span></Link>
         <nav aria-label="Pages" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {NAV.map(([l, h, i]) => (<Link key={h} href={h} style={hue(h)} className={`ni${path === h ? ' on' : ''}`} aria-current={path === h ? 'page' : undefined}><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[i]} /></svg>{l}</Link>))}
         </nav>
