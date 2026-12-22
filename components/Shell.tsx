@@ -21,7 +21,7 @@ import { getVoice, setVoice, speak, supported } from '@/lib/voice';
 const OPEN = process.env.NEXT_PUBLIC_DISABLE_AUTH === '1';
 const GOOGLE = !!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && !OPEN;
 const CLERK = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && !OPEN && !GOOGLE;
-function ClerkOut() { const { signOut } = useClerk(); return <button type="button" className="btn mu" style={{ border: 0 }} onClick={() => signOut({ redirectUrl: '/signin' })}>Sign out</button>; }
+function ClerkOut({ top = false }: { top?: boolean }) { const { signOut } = useClerk(); return <button type="button" className={top ? 'btn' : 'btn mu'} style={top ? undefined : { border: 0 }} onClick={() => signOut({ redirectUrl: '/signin' })}>Sign out</button>; }
 export default function Shell({ title, sub, chip, children }: { title: string; sub?: string; chip?: ReactNode; children: ReactNode }) {
   const path = usePathname(); const router = useRouter();
   const [dark, setDark] = useState(false); const [vOn, setVOn] = useState(false); const [sup, setSup] = useState(false);
@@ -50,7 +50,8 @@ export default function Shell({ title, sub, chip, children }: { title: string; s
       <RequestWidget />
       <main className="main">
         <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <div><h1 style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.3 }}>{title}</h1>{sub && <p className="mu" style={{ marginTop: 4 }}>{sub}</p>}</div>{chip}
+          <div><h1 style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.3 }}>{title}</h1>{sub && <p className="mu" style={{ marginTop: 4 }}>{sub}</p>}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>{chip}{!OPEN && (CLERK ? <ClerkOut top /> : <button type="button" className="btn" onClick={out} title={who ? `Signed in as ${who}` : undefined}>Sign out</button>)}</div>
         </header>
         {children}
         <p className="mu" style={{ fontSize: 12 }}>For information only. Not investment advice. <Link href="/terms" style={{ color: 'inherit' }}>Terms</Link> · <Link href="/privacy" style={{ color: 'inherit' }}>Privacy</Link></p>

@@ -93,3 +93,7 @@ The Signals page takes one ticker and shows:
 - **News sentiment** (optional, uses `ANTHROPIC_API_KEY`): Claude picks the headlines about the company from your RSS feeds and scores each one. Shows an overall gauge, a breakdown by source and the scored headlines.
 
 All indicators are computed in `lib/signals.ts` from daily closes. They use the market data provider, so they show sample data until a licensed provider is added in `lib/provider.ts`. The idea comes from the "Financial Signals Dashboard" article. Its social media radar was left out because there is no reliable free data source for it.
+
+## World map layers
+
+Countries with an exchange are highlighted while that market is open. Optional layers (saved per browser): main container shipping lanes (approximate, not live), the 25 busiest container ports sized by 2024 volume (Lloyd's List figures via Wikipedia), and chokepoints. Live vessel positions need a paid AIS feed such as Datalastic or VesselFinder; aisstream.io, the common free option, shuts down on 31 December 2026.
