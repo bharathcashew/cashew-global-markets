@@ -3,7 +3,10 @@ import type { Trade } from './calc';
 export type Position = { symbol: string; shares: number; cost: number };
 export type PnlMap = Record<string, { amount: number; notes: string }>;
 export type Conn = { id: number; kind: 'rss' | 'mcp' | 'x' | 'alert'; name: string; url: string | null; secret: string | null; config: any };
+export type VisitorRequest = { id: number; name: string; email: string; message: string; created_at: string };
 export interface Store {
+  addRequest(r: Omit<VisitorRequest, 'id' | 'created_at'>): Promise<void>;
+  listRequests(limit: number): Promise<VisitorRequest[]>;
   listConns(u: string, kind?: Conn['kind']): Promise<Conn[]>;
   addConn(u: string, c: Omit<Conn, 'id'>): Promise<Conn>;
   updateConn(u: string, id: number, patch: Partial<Pick<Conn, 'config' | 'secret'>>): Promise<boolean>;
@@ -20,8 +23,10 @@ export interface Store {
 /* In-memory store for local development. Data is lost on restart. */
 function memory(): Store {
   const g = globalThis as any;
-  const d = (g.__cgm ||= { trades: new Map<string, Trade[]>(), conns: new Map<string, Conn[]>(), pos: new Map<string, Position[]>(), pnl: new Map<string, PnlMap>(), seq: 1 });
+  const d = (g.__cgm ||= { trades: new Map<string, Trade[]>(), conns: new Map<string, Conn[]>(), pos: new Map<string, Position[]>(), pnl: new Map<string, PnlMap>(), reqs: [] as VisitorRequest[], seq: 1 });
   return {
+    async addRequest(r) { d.reqs.unshift({ ...r, id: d.seq++, created_at: new Date().toISOString() }); d.reqs.length = Math.min(d.reqs.length, 500); },
+    async listRequests(n) { return d.reqs.slice(0, n); },
     async listConns(u, k) { return (d.conns.get(u) || []).filter((c: Conn) => !k || c.kind === k); },
     async addConn(u, c) { const x = { ...c, id: d.seq++ } as Conn; d.conns.set(u, [...(d.conns.get(u) || []), x]); return x; },
     async updateConn(u, id, p) { const c = (d.conns.get(u) || []).find((x: Conn) => x.id === id); if (!c) return false; Object.assign(c, p); return true; },
@@ -43,6 +48,7 @@ function postgres(): Store {
   const pool = (g.__cgmPool ||= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 }));
   let ready: Promise<void> | null = null;
   const init = () => (ready ||= pool.query(`
+    CREATE TABLE IF NOT EXISTS visitor_requests (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, message TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS trades (
       id SERIAL PRIMARY KEY, user_id TEXT NOT NULL, symbol TEXT NOT NULL, side TEXT NOT NULL, asset_class TEXT NOT NULL DEFAULT 'Stock',
       quantity DOUBLE PRECISION NOT NULL, entry_price DOUBLE PRECISION NOT NULL, exit_price DOUBLE PRECISION,
@@ -56,6 +62,8 @@ function postgres(): Store {
   `).then(() => undefined));
   const q = async (s: string, p: unknown[]) => { await init(); return pool.query(s, p); };
   return {
+    async addRequest(r) { await q('INSERT INTO visitor_requests (name,email,message) VALUES ($1,$2,$3)', [r.name, r.email, r.message]); },
+    async listRequests(n) { return (await q('SELECT id,name,email,message,created_at FROM visitor_requests ORDER BY id DESC LIMIT $1', [n])).rows; },
     async listConns(u, k) { return (await q('SELECT id,kind,name,url,secret,config FROM connections WHERE user_id=$1' + (k ? ' AND kind=$2' : '') + ' ORDER BY id', k ? [u, k] : [u])).rows; },
     async addConn(u, c) { return (await q('INSERT INTO connections (user_id,kind,name,url,secret,config) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,kind,name,url,secret,config', [u, c.kind, c.name, c.url, c.secret, JSON.stringify(c.config ?? {})])).rows[0]; },
     async updateConn(u, id, p) { const cur = (await q('SELECT config,secret FROM connections WHERE id=$1 AND user_id=$2', [id, u])).rows[0]; if (!cur) return false; await q('UPDATE connections SET config=$3, secret=$4 WHERE id=$1 AND user_id=$2', [id, u, JSON.stringify(p.config ?? cur.config), p.secret ?? cur.secret]); return true; },

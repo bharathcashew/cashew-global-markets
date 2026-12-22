@@ -16,6 +16,7 @@ const NAV = [['World markets', '/markets', 'map'], ['Heatmap', '/heatmap', 'heat
 
 import { useClerk } from '@clerk/nextjs';
 import AlertRunner from './AlertRunner';
+import RequestWidget from './RequestWidget';
 import { getVoice, setVoice, speak, supported } from '@/lib/voice';
 const OPEN = process.env.NEXT_PUBLIC_DISABLE_AUTH === '1';
 const CLERK = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && !OPEN;
@@ -42,6 +43,7 @@ export default function Shell({ title, sub, chip, children }: { title: string; s
         </div>
       </aside>
       <AlertRunner />
+      <RequestWidget />
       <main className="main">
         <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div><h1 style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.3 }}>{title}</h1>{sub && <p className="mu" style={{ marginTop: 4 }}>{sub}</p>}</div>{chip}

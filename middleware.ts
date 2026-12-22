@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-const isPublic = createRouteMatcher(['/signin(.*)', '/terms', '/privacy', '/api/health']);
+const isPublic = createRouteMatcher(['/signin(.*)', '/terms', '/privacy', '/api/health', '/api/agent/(.*)', '/api/requests']);
 const clerk = clerkMiddleware(async (auth, req) => {
   if (!isPublic(req)) await auth.protect();
   if (req.nextUrl.pathname === '/') return NextResponse.redirect(new URL('/markets', req.url));

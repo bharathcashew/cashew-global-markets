@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { SignIn as ClerkSignIn } from '@clerk/nextjs';
+import RequestWidget from '@/components/RequestWidget';
 const CLERK = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 export default function SignInPage() {
-  if (CLERK) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><ClerkSignIn routing="hash" fallbackRedirectUrl="/markets" /></div>;
-  return <DevSignIn />;
+  if (CLERK) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><ClerkSignIn routing="hash" fallbackRedirectUrl="/markets" /><RequestWidget /></div>;
+  return <><DevSignIn /><RequestWidget /></>;
 }
 function DevSignIn() {
   const r = useRouter(); const [email, setEmail] = useState(''); const [create, setCreate] = useState(false); const [msg, setMsg] = useState('');

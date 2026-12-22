@@ -52,3 +52,12 @@ Open http://localhost:3000 and use the development login.
 - **Insider tape** reads the latest SEC Form 4 filings from EDGAR (free). Set `SEC_USER_AGENT` to your app name and a real contact email, which the SEC requires. Results are cached 15 minutes.
 - **Macro** reads public FRED CSV downloads (free, no key). Cached one hour.
 - **Risk** needs daily price history. The sample provider generates synthetic history and is labeled Sample data. Implement `history()` in `lib/provider.ts` for real numbers.
+
+## Visitor assistant (chat, voice, request form)
+
+A floating "Ask or send a request" button appears on every page, including the sign-in page. Visitors can chat with Claude about the site, optionally hear replies, and send a request (name, email, message) to you.
+
+- Needs `ANTHROPIC_API_KEY` for chat. Without it the chat says to use the request form.
+- Voice replies use ElevenLabs: set `ELEVENLABS_API_KEY` (and optionally `ELEVENLABS_VOICE_ID`). Without a key the browser's built-in voice is used. Replies are read aloud only when the visitor ticks Speak replies.
+- Requests are saved in the database (or memory in dev). Set `REQUEST_WEBHOOK_URL` to a Slack-style incoming webhook to get each one in Slack. To read them, set `ADMIN_KEY` (16+ characters) and call `GET /api/requests` with header `x-admin-key`.
+- Public endpoints are limited per IP: chat 30/hour, voice 40/hour, requests 5/hour.
