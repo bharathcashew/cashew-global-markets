@@ -78,6 +78,10 @@ In Google Cloud Console, open APIs and Services, then Credentials, open the OAut
 
 How it works: the page shows Google's button. `app/api/auth/google` checks the Google ID token with Google, confirms the audience is your client ID and the email is verified, then sets a signed, HttpOnly cookie that lasts 30 days. Each user's data is stored under `google:<email>`.
 
+## Macro data
+
+The Macro page reads FRED. Set `FRED_API_KEY` (free: create an account at fred.stlouisfed.org, then My Account, API Keys) to use the official API. Without it the page falls back to FRED's public CSV download, which FRED can slow down or block from cloud servers. Failed series are listed at the top of the page and in the Vercel logs.
+
 ## Signals
 
 The Signals page takes one ticker and shows:

@@ -27,11 +27,11 @@ export async function assertSafeUrl(raw: string): Promise<URL> {
   if (!addrs.length || addrs.some(a => privateIp(a.address))) throw new Error('That address is not allowed');
   return u;
 }
-export async function safeFetch(raw: string, init: RequestInit = {}, maxBytes = 1_000_000): Promise<{ status: number; headers: Headers; text: string }> {
+export async function safeFetch(raw: string, init: RequestInit = {}, maxBytes = 1_000_000, timeoutMs = 10_000): Promise<{ status: number; headers: Headers; text: string }> {
   let url = raw;
   for (let i = 0; i < 4; i++) {
     const u = await assertSafeUrl(url);
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 10_000);
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
     try {
       const r = await fetch(u, { ...init, redirect: 'manual', signal: ctl.signal });
       if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { url = new URL(r.headers.get('location')!, u).toString(); continue; }
