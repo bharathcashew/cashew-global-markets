@@ -7,7 +7,7 @@ const clerk = clerkMiddleware(async (auth, req) => {
   if (req.nextUrl.pathname === '/') return NextResponse.redirect(new URL('/markets', req.url));
 });
 
-// Development gate: pages need a session cookie. API routes verify its signature.
+// Cookie gate for Google sign-in and the dev login: pages need a session cookie. API routes verify its signature.
 function dev(req: NextRequest) {
   const has = req.cookies.get('cgm_session')?.value;
   const p = req.nextUrl.pathname;
@@ -22,5 +22,5 @@ function open(req: NextRequest) {
   if (p === '/' || p.startsWith('/signin')) return NextResponse.redirect(new URL('/markets', req.url));
   return NextResponse.next();
 }
-export default process.env.NEXT_PUBLIC_DISABLE_AUTH === '1' ? open : process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? clerk : dev;
+export default process.env.NEXT_PUBLIC_DISABLE_AUTH === '1' ? open : process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? dev : process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? clerk : dev;
 export const config = { matcher: ['/((?!_next|.*\\..*).*)', '/(api|trpc)(.*)'] };

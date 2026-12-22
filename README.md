@@ -21,7 +21,7 @@ Sample data, test mode.
 Open http://localhost:3000 and use the development login.
 
 ## What is real and what is a seam
-- **Auth** (`lib/auth.ts`): dev login only. Replace `getUserId()` with Clerk, Auth.js or similar for Google, Apple and email. Dev login is blocked in production.
+- **Auth** (`lib/auth.ts`): Google sign-in (see below), Clerk, or a dev login for local work. Dev login is blocked in production and when Google sign-in is on.
 - **Market data** (`lib/provider.ts`): returns labeled sample data. Implement `MarketData` with a licensed provider before customers see quotes.
 - **Storage** (`lib/store.ts`): in-memory without `DATABASE_URL`, Postgres with it. Every row is keyed by `user_id`.
 - **AI** (`lib/ai.ts`): needs `ANTHROPIC_API_KEY`, rate limited per user.
@@ -61,3 +61,31 @@ A floating "Ask or send a request" button appears on every page, including the s
 - Voice replies use ElevenLabs: set `ELEVENLABS_API_KEY` (and optionally `ELEVENLABS_VOICE_ID`). Without a key the browser's built-in voice is used. Replies are read aloud only when the visitor ticks Speak replies.
 - Requests are saved in the database (or memory in dev). Set `REQUEST_WEBHOOK_URL` to a Slack-style incoming webhook to get each one in Slack. To read them, set `ADMIN_KEY` (16+ characters) and call `GET /api/requests` with header `x-admin-key`.
 - Public endpoints are limited per IP: chat 30/hour, voice 40/hour, requests 5/hour.
+
+## Sign in with Google
+
+The same approach as the Cashew RE tracker. When these are set, every page needs a Google sign-in, and it takes priority over Clerk.
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | OAuth client ID from Google Cloud Console (type "Web application"). You can reuse the RE tracker's client. |
+| `AUTH_SECRET` | A random string of 32 or more characters. Sign-in stays off until it is set. Changing it signs everyone out. |
+| `ALLOWED_EMAILS` | Optional. Comma separated Google accounts allowed in. Leave it unset to let any verified Google account sign in. |
+
+Remove `NEXT_PUBLIC_DISABLE_AUTH` (test mode), then redeploy. `NEXT_PUBLIC_` values are built into the page, so a redeploy is needed after changing them.
+
+In Google Cloud Console, open APIs and Services, then Credentials, open the OAuth client, and add your site address (for example `https://cashew-global-markets.vercel.app`) under Authorized JavaScript origins. Add `http://localhost:3000` too for local work.
+
+How it works: the page shows Google's button. `app/api/auth/google` checks the Google ID token with Google, confirms the audience is your client ID and the email is verified, then sets a signed, HttpOnly cookie that lasts 30 days. Each user's data is stored under `google:<email>`.
+
+## Signals
+
+The Signals page takes one ticker and shows:
+- **Price and moving averages**: price with 20, 50 and 200 day averages and a Bollinger band (20, 2).
+- **RSI (14)**: gauge plus history, with 30 and 70 lines.
+- **MACD (12, 26, 9)**: MACD, signal line and histogram.
+- **Signal**: Buy, Sell or Hold from five plain rules (price vs the 20 and 50 day averages, 50 vs 200 day, MACD vs signal, RSI zones), with a strength gauge and the list of rules.
+- **Risk / reward**: entry, a stop 2 average daily moves away and a target 3 away.
+- **News sentiment** (optional, uses `ANTHROPIC_API_KEY`): Claude picks the headlines about the company from your RSS feeds and scores each one. Shows an overall gauge, a breakdown by source and the scored headlines.
+
+All indicators are computed in `lib/signals.ts` from daily closes. They use the market data provider, so they show sample data until a licensed provider is added in `lib/provider.ts`. The idea comes from the "Financial Signals Dashboard" article. Its social media radar was left out because there is no reliable free data source for it.
